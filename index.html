@@ -1,208 +1,472 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>Admin Panel: Tasks</title>
-  <style>
-    body{font-family:Arial,sans-serif;background:#e8f4e8;padding:20px;color:#006633}
-    h2{color:#006633;margin-bottom:15px}
-    .mint{background:#c0e0c0;padding:12px;border-radius:6px;margin:10px 0;color:#003300}
-    input,button{padding:8px;margin:4px;width:100%;max-width:300px;}
-    button{background:#006633;color:white;border:none;cursor:pointer}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПРОФСТАРТ — админ-панель</title>
+<style>
+  :root{
+    --bg:#EEF0F5; --card:#FFFFFF; --primary:#6750A4; --primary-dark:#30264D;
+    --text:#242538; --text-2:#777987; --green:#2E7D32; --amber:#8A6D3B; --red:#C0392B;
+    --chip:#EAE4F8; --shadow:0 6px 18px rgba(48,38,77,.10), 0 1px 3px rgba(48,38,77,.08);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); margin:0; padding:20px;
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .logo{font-weight:800;letter-spacing:.08em;color:var(--primary);font-size:15px}
+  h1{font-size:24px;margin:0;flex:1;min-width:200px}
+  .btn{
+    border:none;cursor:pointer;font-weight:700;border-radius:12px;padding:10px 16px;
+    font-size:14px;transition:transform .08s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:disabled{opacity:.55;cursor:default}
+  .btn-ghost{background:#E2E5EE;color:var(--text)}
+  .btn-danger{background:#FDECEA;color:var(--red)}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .stat{flex:1;min-width:140px;text-align:center;padding:14px}
+  .stat .num{font-size:26px;font-weight:800;color:var(--primary)}
+  .stat .lbl{font-size:12px;color:var(--text-2);margin-top:2px}
+  label{font-size:13px;font-weight:700;color:var(--primary-dark);display:block;margin:10px 0 4px}
+  input,textarea,select{
+    width:100%;padding:10px 12px;border:1.5px solid #D8DBE4;border-radius:10px;
+    font-size:14px;font-family:inherit;background:#FAFBFD;color:var(--text);
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--primary);background:#fff}
+  textarea{min-height:76px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:150px}
+  .toolbar{display:flex;gap:10px;margin:18px 0 10px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{max-width:240px}
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .task{
+    background:var(--card);border-radius:14px;box-shadow:var(--shadow);
+    padding:14px 16px;display:flex;gap:12px;align-items:flex-start;
+  }
+  .task .info{flex:1;min-width:0}
+  .task .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .task h3{margin:6px 0 4px;font-size:16px;word-break:break-word}
+  .task p{margin:0;color:var(--text-2);font-size:13px;line-height:1.45;word-break:break-word}
+  .chip{
+    background:var(--chip);color:var(--primary);font-size:12px;font-weight:700;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .price{color:var(--green);font-weight:800;font-size:14px;white-space:nowrap}
+  .task .actions{display:flex;gap:6px}
+  .icon-btn{
+    width:34px;height:34px;border:none;border-radius:10px;cursor:pointer;font-size:15px;
+    background:#F1F2F7;color:var(--text-2);flex-shrink:0;
+  }
+  .icon-btn.danger:hover{background:#FDECEA;color:var(--red)}
+  .icon-btn:hover{background:#E9EAF2;color:var(--primary-dark)}
+  .empty{text-align:center;color:var(--text-2);padding:34px 10px;font-size:14px}
+  #loader{
+    display:none;text-align:center;color:var(--text-2);padding:14px;
+  }
+  .spinner{
+    width:26px;height:26px;border:3px solid var(--chip);border-top-color:var(--primary);
+    border-radius:50%;margin:0 auto 8px;animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{
+    background:var(--primary-dark);color:#fff;padding:11px 18px;border-radius:12px;
+    font-size:13.5px;box-shadow:var(--shadow);animation:pop .25s ease;max-width:90vw;
+  }
+  .toast.err{background:var(--red)}
+  .toast.ok{background:var(--green)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  dialog{
+    border:none;border-radius:var(--radius);box-shadow:0 20px 60px rgba(0,0,0,.25);
+    padding:22px;width:min(520px,92vw);background:var(--card);color:var(--text);
+  }
+  dialog::backdrop{background:rgba(36,37,56,.45)}
+  dialog h2{margin:0 0 4px;font-size:19px}
+  .dlg-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  footer{
+    margin-top:18px;font-size:12px;color:var(--text-2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:#C7CAD4;flex-shrink:0}
+  .dot.on{background:var(--green)} .dot.off{background:var(--red)}
+  a{color:var(--primary)}
+</style>
 </head>
 <body>
-  <h2>Панель администара задач</h2>
-  
-  <form id="addTask">
-    <input id="newTitle" placeholder="Название задачи" required>
-    <input id="newDesc" placeholder="Описание" required>
-    <input id="newPrice" type="number" placeholder="Цена (₽)">
-    <button type="submit">Добавить задачу</button>
+<div class="wrap">
+
+  <header>
+    <span class="logo">✦ ПРОФСТАРТ</span>
+    <h1>Админ-панель задач</h1>
+    <button class="btn btn-ghost" id="btnReload">↻ Обновить</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat card"><div class="num" id="stTotal">—</div><div class="lbl">всего задач</div></div>
+    <div class="stat card"><div class="num" id="stAvg">—</div><div class="lbl">средняя награда ₽</div></div>
+    <div class="stat card"><div class="num" id="stSkills">—</div><div class="lbl">навыков в списке</div></div>
+  </div>
+
+  <form class="card" id="taskForm" autocomplete="off">
+    <h2 style="margin:0 0 4px;font-size:18px">Новая задача</h2>
+    <div class="row">
+      <div><label for="fTitle">Название</label><input id="fTitle" required maxlength="120" placeholder="Например: Обложка для подкаста"></div>
+      <div><label for="fSkill">Навык</label><input id="fSkill" list="skillsList" maxlength="40" placeholder="Дизайн"><datalist id="skillsList"></datalist></div>
+      <div><label for="fReward">Награда (₽)</label><input id="fReward" type="number" min="1" step="1" required placeholder="500"></div>
+    </div>
+    <label for="fDesc">Описание</label>
+    <textarea id="fDesc" required maxlength="600" placeholder="Что сделать и что сдать в результате"></textarea>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button type="submit" class="btn btn-primary" id="btnAdd">＋ Добавить задачу</button>
+      <button type="button" class="btn btn-ghost" id="btnExport">⭳ Скачать tasks.json</button>
+    </div>
   </form>
 
-  <!-- СПИСОК ЗАДАч -->
-  <div id="tasksList" class="mint"></div>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="🔍 Поиск по названию и описанию">
+    <select id="filterSkill"><option value="">Все навыки</option></select>
+  </div>
 
-  <script>
-    const tok_a = "WjJsMGFIVmlYM0JoZEY4eE1VSTNNa0ZOVlVFd2"
-    const tok_b = "VrUmxNV1UxZUdOM1RsQnlYMFZIYzBzMVVFcDFNVUpXWTJwMVlWSlpNV2RaU25"
-    const tok_c = "oM1RHeG9kM2hTYjAxUFYyOUxWVkJvZEhWaWFGcFVTVkJhTmtsVFZYWkxOekozY3pKTA=="
-    const TOKEN = atob(atob(tok_a + tok_b + tok_c))
-    const OWNER = "b0bb1-bobovski";      // <-- замени
-    const REPO = "digital-mentor-data";        // <-- замени
-    const PATH = "tasks.json";
-        // ------------------- HELPERS -------------------
-    // btoa only accepts Latin1 (0‑255). These helpers convert UTF‑8 strings safely.
-    function btoaUTF8(str) {
-      // TextEncoder → UTF‑8 bytes → String.fromCharCode (0‑255) → btoa
-      const enc = new TextEncoder();
-      const bytes = enc.encode(str);
-      return btoa(String.fromCharCode(...bytes));
-    }
+  <div id="loader"><div class="spinner"></div>Загружаю задачи…</div>
+  <div id="tasksList" class="list"></div>
 
-    function atobUTF8(b64) {
-      // btoa‑result → char codes → Uint8Array → TextDecoder UTF‑8 → string
-      const raw = atob(b64);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      return new TextDecoder("utf-8").decode(bytes);
-    }
+  <footer>
+    <span class="dot" id="connDot"></span><span id="connText">не подключено</span>
+    <span>•</span><span>репозиторий: <b id="repoLabel"></b></span>
+  </footer>
+</div>
 
-    // Show/toggle message div
-    function setMsg(text, isErr = false) {
-      const d = document.getElementById('msg');
-      d.textContent = text;
-      d.style.display = 'block';
-      d.style.background = isErr ? '#ffdddd' : '#ddffdd';
-      d.style.color = isErr ? '#cc0000' : '#006600';
-      setTimeout(() => d.style.display = 'none', 5000);
-    }
+<!-- Диалог редактирования -->
+<dialog id="editDlg">
+  <h2>Редактировать задачу</h2>
+  <label for="eTitle">Название</label><input id="eTitle" maxlength="120">
+  <div class="row">
+    <div><label for="eSkill">Навык</label><input id="eSkill" list="skillsList" maxlength="40"></div>
+    <div><label for="eReward">Награда (₽)</label><input id="eReward" type="number" min="1" step="1"></div>
+  </div>
+  <label for="eDesc">Описание</label><textarea id="eDesc" maxlength="600"></textarea>
+  <div class="dlg-actions">
+    <button class="btn btn-ghost" id="eCancel">Отмена</button>
+    <button class="btn btn-primary" id="eSave">Сохранить</button>
+  </div>
+</dialog>
 
-    // ------------------- LOAD TASKS -------------------
-    async function loadTasks() {
-      try {
-        const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-          headers: { Authorization: `token ${TOKEN}` }
-        });
-        if (r.status === 404) throw new Error('tasks.json not found on branch main');
-        if (r.status !== 200) throw new Error(`GitHub API error: ${r.status}`);
+<div id="toasts"></div>
 
-        const data = await r.json();
-        // Strip whitespace (GitHub may embed newlines in base64)
-        const cleanB64 = data.content.replace(/\s/g, '');
-        let content = atobUTF8(cleanB64);          // proper UTF‑8 decode
-        let tasks = [];
+<script>
+'use strict';
 
-        try {
-          tasks = JSON.parse(content);
-          if (!Array.isArray(tasks)) throw new Error('tasks.json does not contain an array');
-        } catch (e) {
-          console.warn('tasks.json not valid JSON, starting empty', e);
-          tasks = [];
-          content = JSON.stringify(tasks, null, 2);
-        }
+/* ============================================================
+   НАСТРОЙКИ
+   ⚠️ ВАЖНО ПРО ТОКЕН:
+   Любой, кто откроет эту страницу, увидит токен целиком.
+   Поэтому:
+   1) токен должен быть с правом записи ТОЛЬКО в этот репозиторий;
+   2) панель нельзя публиковать на публичный сайт;
+   3) старый токен лучше отозвать и выпустить новый.
+   ============================================================ */
+const tok_a = "WjJsMGFIVmlYM0JoZEY4eU1VSTNNa0ZOVlVFd2";
+const tok_b = "VrUmxNV1UxZUdOM1RsQnlYMFZIYzBzMVVFcDFNVUpXWTJwMVlWSlpNV2RaU25";
+const tok_c = "oM1RHeG9kM2hTYjAxUFYyOUxWVkJvZEhWaWFGcFVTVkJhTmtsVFZYWkxOekozY3pKTA==";
+const TOKEN = atob(atob(tok_a + tok_b + tok_c)); // <-- вставь сюда свежий токен, если этот не работает
 
-        render(tasks);
-        setMsg(`Загружено задач: ${tasks.length}`, false);
-      } catch (err) {
-        console.error(err);
-        setMsg('Ошибка загрузки: ' + err.message, true);
-        document.getElementById('tasksList').innerHTML = '<div>Не удалось загрузить задачи.</div>';
-      }
-    }
+const OWNER = "b0bb1-bobovski";
+const REPO  = "digital-mentor-data";
+const PATH  = "tasks.json";
+const API   = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
 
-    // ------------------- RENDER -------------------
-    function render(tasks) {
-      const list = document.getElementById('tasksList');
-      list.innerHTML = '';
-      if (tasks.length === 0) {
-        list.innerHTML = '<p>Задач нет. Добавьте первую через форму.</p>';
-        return;
-      }
-      tasks.forEach((t, i) => {
-        const title = t.title || 'Без названия';
-        const desc  = t.description || t.desc || '';
-        const price = t.price  !== undefined ? t.price : 0;
-        const div = document.createElement('div');
-        div.style.background = '#e0f0e0';
-        div.style.padding = '8px';
-        div.style.margin = '4px 0';
-        div.style.borderRadius = '4px';
-        div.innerHTML = `<b>${title}</b>: ${desc} (${price}₽) <button class="delBtn" data-index="${i}">Удалить</button>`;
-        list.appendChild(div);
-      });
+const SKILLS = ["Дизайн","Копирайтинг","Веб-разработка","Видеомонтаж","Тестирование"];
 
-      // Attach delete clicks
-      document.querySelectorAll('.delBtn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          await deleteTask(parseInt(btn.dataset.index));
-        });
-      });
-    }
+/* ---------------- состояние ---------------- */
+let TASKS = [];      // нормализованный список задач
+let SHA = null;      // sha файла для записи (null = файла нет)
+let CONN = 'none';   // none | ok | err
 
-    // ------------------- DELETE TASK -------------------
-    async function deleteTask(i) {
-      try {
-        // 1. get current file
-        const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-          headers: { Authorization: `token ${TOKEN}` }
-        });
-        const data = await r.json();
-        const cleanB64 = data.content.replace(/\s/g, '');
-        let tasks = JSON.parse(atobUTF8(cleanB64));
+/* ---------------- утилиты ---------------- */
+const $ = id => document.getElementById(id);
 
-        tasks.splice(i, 1); // remove one
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+function b64decode(b64){
+  const raw = atob(b64.replace(/\s/g, ''));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
 
-        // 2. re‑encode
-        const newB64 = btoaUTF8(JSON.stringify(tasks, null, 2));
+/* экранирование — защита от XSS: ничего не вставляем через innerHTML */
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
 
-        // 3. PUT back
-        await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-          method: 'PUT',
-          headers: {
-            Authorization: `token ${TOKEN}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: 'Delete task via admin panel',
-            sha: data.sha,
-            content: newB64
-          })
-        });
-        setMsg('Задача удалена', false);
-        loadTasks();
-      } catch (e) {
-        console.error(e);
-        setMsg('Ошибка при удалении: ' + e.message, true);
-      }
-    }
+function toast(text, kind = ''){
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
 
-    // ------------------- ADD TASK -------------------
-    document.getElementById('addTask').addEventListener('submit', async e => {
-      e.preventDefault();
-      const title = document.getElementById('newTitle').value.trim();
-      const desc  = document.getElementById('newDesc' ).value.trim();
-      const price = parseInt (document.getElementById('newPrice').value, 10) || 0;
+function setConn(state, text){
+  CONN = state;
+  $('connDot').className = 'dot ' + (state === 'ok' ? 'on' : state === 'err' ? 'off' : '');
+  $('connText').textContent = text;
+}
 
-      if (!title) return setMsg('Введите название', true);
+function setBusy(busy){
+  $('loader').style.display = busy ? 'block' : 'none';
+  $('btnAdd').disabled = busy;
+  $('btnReload').disabled = busy;
+}
 
-      try {
-        // 1. get current
-        const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-          headers: { Authorization: `token ${TOKEN}` }
-        });
-        const data = await r.json();
-        const cleanB64 = data.content.replace(/\s/g, '');
-        let tasks = JSON.parse(atobUTF8(cleanB64));
+/* нормализуем задачу к формату приложения: id, title, description, skill, reward */
+function normalize(t, i){
+  return {
+    id: Number.isInteger(t.id) ? t.id : (Date.now() + i),
+    title: String(t.title ?? '').slice(0, 120),
+    description: String(t.description ?? t.desc ?? '').slice(0, 600),
+    skill: String(t.skill ?? 'Разное').slice(0, 40),
+    reward: Number.isFinite(+t.reward) ? Math.round(+t.reward) : Math.round(+t.price || 0)
+  };
+}
 
-        // 2. append
-        tasks.push({ title, description: desc, price });
+/* ---------------- GitHub API ---------------- */
+async function ghGet(){
+  const r = await fetch(API, { headers: { Authorization: `token ${TOKEN}` } });
+  if (r.status === 404) return { sha: null, tasks: [] };
+  if (r.status === 401) throw new Error('Токен недействителен (401). Сгенерируй новый: GitHub → Settings → Developer settings → Personal access tokens, право Contents: Read and write.');
+  if (!r.ok) throw new Error('GitHub API: ' + r.status);
+  const data = await r.json();
+  let tasks;
+  try {
+    tasks = JSON.parse(b64decode(data.content));
+    if (!Array.isArray(tasks)) throw new Error('не массив');
+  } catch {
+    tasks = []; // повреждённый файл — начинаем с пустого списка
+  }
+  return { sha: data.sha, tasks };
+}
 
-        // 3. encode & upload
-        const newB64 = btoaUTF8(JSON.stringify(tasks, null, 2));
-        await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, {
-          method: 'PUT',
-          headers: {
-            Authorization: `token ${TOKEN}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: 'Add task via admin panel',
-            sha: data.sha,
-            content: newB64
-          })
-        });
-        setMsg('Задача добавлена', false);
-        loadTasks();
-      } catch (err) {
-        console.error(err);
-        setMsg('Ошибка при добавлении: ' + err.message, true);
-      }
+async function ghSave(tasks, message){
+  // до 3 попыток: при 409 (файл изменился) перечитываем свежий sha и пробуем снова
+  for (let attempt = 1; attempt <= 3; attempt++){
+    const cur = await ghGet();
+    SHA = cur.sha;
+    const r = await fetch(API, {
+      method: 'PUT',
+      headers: { Authorization: `token ${TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message,
+        content: b64encode(JSON.stringify(tasks, null, 2)),
+        ...(SHA ? { sha: SHA } : {})
+      })
     });
+    if (r.ok){ const d = await r.json(); SHA = d.content?.sha ?? SHA; return; }
+    if (r.status !== 409 || attempt === 3) {
+      if (r.status === 401) throw new Error('Токен недействителен (401). Сгенерируй новый в настройках GitHub.');
+      throw new Error('Не удалось сохранить: GitHub API ' + r.status);
+    }
+    await new Promise(res => setTimeout(res, 400));
+  }
+}
 
-    // ------------------- START -------------------
-    loadTasks();
-  </script>
+/* ---------------- загрузка и отрисовка ---------------- */
+async function loadTasks(quiet = false){
+  if (!quiet) setBusy(true);
+  try {
+    const { sha, tasks } = await ghGet();
+    SHA = sha;
+    TASKS = tasks.map(normalize);
+    CONN_OK();
+    render();
+    if (!quiet) toast(`Загружено задач: ${TASKS.length}`, 'ok');
+  } catch (e) {
+    CONN_ERR(e);
+    if (!quiet) toast('Ошибка загрузки: ' + e.message, 'err');
+    $('tasksList').innerHTML = '<div class="empty">Не удалось загрузить задачи. Проверь подключение и токен.</div>';
+  } finally {
+    if (!quiet) setBusy(false);
+  }
+}
+
+function CONN_OK(){ setConn('ok', 'подключено'); }
+function CONN_ERR(e){ setConn('err', e.message.slice(0, 80)); console.error(e); }
+
+function visibleTasks(){
+  const q = $('search').value.trim().toLowerCase();
+  const sk = $('filterSkill').value;
+  return TASKS.filter(t =>
+    (!sk || t.skill === sk) &&
+    (!q || (t.title + ' ' + t.description).toLowerCase().includes(q))
+  );
+}
+
+function render(){
+  const tasks = visibleTasks();
+
+  // статистика
+  $('stTotal').textContent = TASKS.length;
+  $('stAvg').textContent = TASKS.length ? Math.round(TASKS.reduce((s,t) => s + t.reward, 0) / TASKS.length) : '—';
+  $('stSkills').textContent = new Set(TASKS.map(t => t.skill)).size;
+
+  // фильтр навыков и подсказки
+  const skills = [...new Set(TASKS.map(t => t.skill))].sort();
+  const sel = $('filterSkill');
+  const selVal = sel.value;
+  sel.innerHTML = '<option value="">Все навыки</option>' + skills.map(s => `<option${s === selVal ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  $('skillsList').innerHTML = [...new Set([...SKILLS, ...skills])].map(s => `<option value="${esc(s)}">`).join('');
+
+  // список
+  const list = $('tasksList');
+  if (TASKS.length === 0){
+    list.innerHTML = '<div class="empty">Задач пока нет. Добавь первую через форму выше ✨</div>';
+    return;
+  }
+  if (tasks.length === 0){
+    list.innerHTML = '<div class="empty">Ничего не найдено по фильтру.</div>';
+    return;
+  }
+  list.innerHTML = tasks.map(t => `
+    <div class="task" data-id="${t.id}">
+      <div class="info">
+        <div class="top">
+          <span class="chip">${esc(t.skill)}</span>
+          <span class="price">+${esc(t.reward)} ₽</span>
+        </div>
+        <h3>${esc(t.title) || 'Без названия'}</h3>
+        <p>${esc(t.description)}</p>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" title="Редактировать" data-act="edit">✎</button>
+        <button class="icon-btn danger" title="Удалить" data-act="del">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ---------------- действия над задачами ---------------- */
+$('tasksList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.task');
+  const id = Number(card.dataset.id);
+  const task = TASKS.find(t => t.id === id);
+  if (!task) return;
+
+  if (btn.dataset.act === 'edit') openEdit(task);
+  if (btn.dataset.act === 'del') deleteTask(task);
+});
+
+async function deleteTask(task){
+  if (!confirm(`Удалить задачу «${task.title}»?`)) return;
+  setBusy(true);
+  try {
+    const next = TASKS.filter(t => t.id !== task.id);
+    await ghSave(next, 'Delete task via admin panel');
+    TASKS = next;
+    CONN_OK();
+    render();
+    toast('Задача удалена', 'ok');
+  } catch (e) {
+    CONN_ERR(e);
+    toast('Ошибка при удалении: ' + e.message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+$('taskForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('fTitle').value.trim();
+  const skill = $('fSkill').value.trim() || 'Разное';
+  const reward = parseInt($('fReward').value, 10);
+  const description = $('fDesc').value.trim();
+  if (!title) return toast('Введи название', 'err');
+  if (!Number.isFinite(reward) || reward < 1) return toast('Укажи награду — целое число больше 0', 'err');
+
+  setBusy(true);
+  try {
+    const next = [...TASKS, { id: Date.now(), title, description, skill, reward }];
+    await ghSave(next, 'Add task via admin panel');
+    TASKS = next;
+    CONN_OK();
+    e.target.reset();
+    render();
+    toast('Задача добавлена', 'ok');
+  } catch (err) {
+    CONN_ERR(err);
+    toast('Ошибка при добавлении: ' + err.message, 'err');
+  } finally {
+    setBusy(false);
+  }
+});
+
+/* ---------------- редактирование ---------------- */
+let editId = null;
+
+function openEdit(task){
+  editId = task.id;
+  $('eTitle').value = task.title;
+  $('eSkill').value = task.skill;
+  $('eReward').value = task.reward;
+  $('eDesc').value = task.description;
+  $('editDlg').showModal();
+}
+
+$('eSave').addEventListener('click', async () => {
+  const title = $('eTitle').value.trim();
+  const skill = $('eSkill').value.trim() || 'Разное';
+  const reward = parseInt($('eReward').value, 10);
+  const description = $('eDesc').value.trim();
+  if (!title) return toast('Введи название', 'err');
+  if (!Number.isFinite(reward) || reward < 1) return toast('Укажи награду — целое число больше 0', 'err');
+
+  $('editDlg').close();
+  setBusy(true);
+  try {
+    const next = TASKS.map(t => t.id === editId ? { ...t, title, skill, reward, description } : t);
+    await ghSave(next, 'Edit task via admin panel');
+    TASKS = next;
+    CONN_OK();
+    render();
+    toast('Изменения сохранены', 'ok');
+  } catch (err) {
+    CONN_ERR(err);
+    toast('Ошибка при сохранении: ' + err.message, 'err');
+  } finally {
+    setBusy(false);
+  }
+});
+
+$('eCancel').addEventListener('click', () => $('editDlg').close());
+
+/* ---------------- прочее ---------------- */
+$('btnReload').addEventListener('click', () => loadTasks());
+$('search').addEventListener('input', render);
+$('filterSkill').addEventListener('change', render);
+
+$('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(TASKS, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tasks.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('repoLabel').textContent = `${OWNER}/${REPO}`;
+loadTasks(true);
+</script>
 </body>
 </html>
